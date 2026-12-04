@@ -275,5 +275,77 @@ details[open] summary::after{content:"\2013"}
 .gprog i.on{background:var(--good)}
 .gprog i.cur{background:var(--torch)}
 input[type=file]{width:100%;font:inherit;color:var(--ink)}
-@media (prefers-reduced-motion:reduce){.orb{animation:none;transform:scale(.8)}.toast{transition:none}.cf,.fx,.sp{display:none}.crate,.crate .lid,.fab.pulse::before,.rm,.bird,.shoot,.bar i::after,.prog i::after,.tb .t i::after,.b1.new,.gd.pop,.reveal,.sync[data-s="syncing"]::before{animation:none}.shoot,.bird{display:none}.okc circle,.okc path{animation:none;stroke-dashoffset:0}.rp{animation:none}.navin::before{transition:none}.tw.pop,.win,.flag,.cloud,.star,.sheet.in,.q.just .ck,.boss.hit{animation:none}.enter>*,.enter .bar i,.enter .prog i,.enter .tb .t i,.enter .hcol i{animation:none}}
+
+#splash{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:24px max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));background:radial-gradient(120% 80% at 50% 100%,#2A5560 0,var(--skyN) 55%,#0F2830 100%);color:#EAF4F2;text-align:center;overflow:hidden;animation:spfade .5s ease-out}
+#splash.out{animation:spout .45s ease-in forwards;pointer-events:none}
+@keyframes spfade{from{opacity:0}}
+@keyframes spout{to{opacity:0;transform:scale(1.06)}}
+#splash .sp-stars{position:absolute;inset:0;pointer-events:none}
+#splash .sp-stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#EAF4F2;opacity:.2;animation:sptw 3.2s ease-in-out infinite}
+@keyframes sptw{50%{opacity:.95;transform:scale(1.6)}}
+#splash .sp-em{position:absolute;bottom:-10px;width:5px;height:5px;border-radius:50%;background:var(--torch);opacity:0;animation:spem 7s ease-in infinite;pointer-events:none}
+@keyframes spem{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}100%{transform:translate(var(--dx,10px),-70vh);opacity:0}}
+#splash .sp-ring{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-190px 0 0 -100px;border-radius:50%;border:2px solid var(--teal);opacity:0;animation:spring 2.4s ease-out .5s 2;pointer-events:none}
+@keyframes spring{0%{transform:scale(.3);opacity:.7}100%{transform:scale(2.6);opacity:0}}
+#splash svg.sp-cit{width:min(280px,76vw);height:auto;overflow:visible;position:relative}
+#splash .sp-t{transform-box:fill-box;transform-origin:50% 100%;animation:sprise .7s cubic-bezier(.2,1.25,.4,1) both;animation-delay:var(--d)}
+@keyframes sprise{from{transform:scaleY(.05);opacity:0}}
+#splash .sp-w{fill:var(--torch);opacity:0;animation:spwin .5s ease-out both;animation-delay:var(--d)}
+@keyframes spwin{to{opacity:1}}
+#splash .sp-flag{transform-box:fill-box;transform-origin:0 50%;animation:spflag 1.4s ease-in-out 1.5s infinite alternate,spwin .4s 1.4s both}
+@keyframes spflag{from{transform:skewY(-8deg) scaleX(1)}to{transform:skewY(8deg) scaleX(.82)}}
+#splash h1{font-family:inherit;margin:18px 0 0;font-size:clamp(34px,11vw,48px);letter-spacing:.14em;line-height:1;display:flex;justify-content:center}
+#splash h1 span{display:inline-block;animation:splet .6s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(1.1s + var(--i)*70ms)}
+@keyframes splet{from{opacity:0;transform:translateY(22px) rotate(6deg)}}
+#splash .sp-hello{margin:14px 0 0;font-size:18px;opacity:.95;animation:spup .6s ease-out 1.7s both}
+#splash .sp-sub{margin:12px 0 0;max-width:30ch;font-size:15px;line-height:1.5;color:#B9D2D0;animation:spup .6s ease-out 1.8s both}
+#splash .sp-chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px;animation:spup .6s ease-out 1.95s both}
+#splash .sp-chips b{display:inline-block;padding:7px 14px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);font-size:14px;font-weight:700}
+#splash .sp-act{width:min(320px,100%);margin-top:24px;display:flex;flex-direction:column;gap:10px;animation:spup .6s ease-out 2.1s both}
+#splash .sp-act .btn.ghost{color:#EAF4F2;border-color:rgba(255,255,255,.3)}
+#splash .sp-inst{font-size:13px;line-height:1.45;color:#B9D2D0;margin:0}
+#splash .sp-fine{margin:14px 0 0;font-size:12px;color:#8FB0B0;animation:spup .6s ease-out 2.3s both}
+#splash .sp-bar{width:min(220px,60vw);height:3px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:26px;overflow:hidden;animation:spup .4s ease-out 1.9s both}
+#splash .sp-bar i{display:block;height:100%;width:100%;background:var(--torch);transform-origin:0 50%;transform:scaleX(0);animation:spbar var(--bt,2.2s) linear 2s forwards}
+@keyframes spbar{to{transform:scaleX(1)}}
+#splash .sp-tap{margin:10px 0 0;font-size:12px;color:#8FB0B0;animation:spup .6s ease-out 2.1s both}
+@keyframes spup{from{opacity:0;transform:translateY(14px)}}
+.enter.fwd>*{animation-name:riseR}
+.enter.back>*{animation-name:riseL}
+@keyframes riseR{from{opacity:0;transform:translateX(26px)}}
+@keyframes riseL{from{opacity:0;transform:translateX(-26px)}}
+.enter .q{animation:qin .45s cubic-bezier(.2,.9,.3,1) both;animation-delay:.3s}
+.enter .q:nth-of-type(1){animation-delay:0.30s}.enter .q:nth-of-type(2){animation-delay:0.36s}.enter .q:nth-of-type(3){animation-delay:0.42s}.enter .q:nth-of-type(4){animation-delay:0.48s}.enter .q:nth-of-type(5){animation-delay:0.54s}.enter .q:nth-of-type(6){animation-delay:0.60s}.enter .q:nth-of-type(7){animation-delay:0.66s}.enter .q:nth-of-type(8){animation-delay:0.72s}
+@keyframes qin{from{opacity:0;transform:translateX(-14px)}}
+.btn:not(.fab),.chip,.q,.mv,.seg button{position:relative;overflow:hidden}
+.ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.22;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.sheet.out{animation:sheetout .2s ease-in forwards}
+@keyframes sheetout{to{opacity:0;transform:translateY(14px)}}
+.sheetin.step{animation:stepin .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes stepin{from{opacity:0;transform:translateX(22px)}}
+.slide{animation:slidedown .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes slidedown{from{opacity:0;transform:translateY(-8px)}}
+details[open] .dbody{animation:slidedown .3s ease-out}
+.warn{animation:warnp 3.2s ease-in-out infinite}
+@keyframes warnp{50%{box-shadow:0 0 0 5px var(--torch-soft)}}
+input[type=text],input[type=datetime-local],textarea,select{transition:border-color .2s,box-shadow .2s}
+input:focus,textarea:focus,select:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--torch-soft)}
+.enter .hcol i{animation-delay:calc(var(--i,0)*22ms + .15s)}
+.enter .hc{animation:popin .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i,0)*14ms + .2s)}
+.rays{transform-origin:298px 26px;animation:spin 45s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.moonglow{animation:glowp 5s ease-in-out infinite}
+@keyframes glowp{50%{opacity:.35}}
+.ff{animation:ffl 6s ease-in-out infinite}
+@keyframes ffl{0%,100%{transform:translate(0,0);opacity:.15}50%{transform:translate(9px,-12px);opacity:1}}
+.orbw{position:relative}
+.orbw::before,.orbw::after{content:"";position:absolute;left:50%;top:50%;width:180px;height:180px;margin:-90px 0 0 -90px;border-radius:50%;border:2px solid var(--teal);opacity:0;animation:orbring 10s ease-out infinite;pointer-events:none}
+.orbw::after{animation-delay:1.4s}
+.orbw.box::before,.orbw.box::after{animation-name:orbringb;animation-duration:16s}
+@keyframes orbring{0%{transform:scale(.6);opacity:.55}40%,100%{transform:scale(1.55);opacity:0}}
+@keyframes orbringb{0%{transform:scale(.6);opacity:.55}25%,100%{transform:scale(1.55);opacity:0}}
+.brand svg{animation:logoin .9s cubic-bezier(.2,1.4,.4,1)}
+@keyframes logoin{from{transform:scale(.4) rotate(-12deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.orb{animation:none;transform:scale(.8)}.toast{transition:none}.cf,.fx,.sp{display:none}.crate,.crate .lid,.fab.pulse::before,.rm,.bird,.shoot,.bar i::after,.prog i::after,.tb .t i::after,.b1.new,.gd.pop,.reveal,.sync[data-s="syncing"]::before{animation:none}.shoot,.bird{display:none}.okc circle,.okc path{animation:none;stroke-dashoffset:0}.rp{animation:none}.navin::before{transition:none}.rays,.moonglow,.ff,.orbw::before,.orbw::after,.enter .q,.enter .hc,.sheet.out,.sheetin.step,.slide,details[open] .dbody,.warn,.brand svg{animation:none}.ripple{display:none}#splash,#splash *,#splash::before{animation-duration:.01s!important;animation-delay:0s!important}#splash .sp-ring,#splash .sp-em{display:none}.tw.pop,.win,.flag,.cloud,.star,.sheet.in,.q.just .ck,.boss.hit{animation:none}.enter>*,.enter .bar i,.enter .prog i,.enter .tb .t i,.enter .hcol i{animation:none}}
 @media (max-width:420px){.big{font-size:88px}}

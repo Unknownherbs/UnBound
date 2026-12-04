@@ -170,7 +170,7 @@ function flush(){
 function onRemote(snap,cache){
   var r=null;
   if(snap.exists){var d=snap.data();r=d&&typeof d.json==='string'?parseState(d.json):null;if(r)r=sanitize(r)}
-  if(r){var m=merge(S,r);if(sj(m)!==sj(S)){var was=S.onboarded;S=m;persistLocal();ui.prevLv=null;if(ui.sheet==='ob'&&S.onboarded){ui.sheet=null;renderSheet()}render();if(!was&&S.onboarded)toast('Welcome back. Your progress is restored.')}}
+  if(r){var m=merge(S,r);if(sj(m)!==sj(S)){var was=S.onboarded;S=m;persistLocal();ui.prevLv=null;if(ui.sheet==='ob'&&S.onboarded){ui.sheet=null;renderSheet()}render();splashRefresh();if(!was&&S.onboarded)toast('Welcome back. Your progress is restored.')}}
   if(cache)return;
   SY.heard=true;
   if(!r){if(S.onboarded)syncSoon();else setSync('synced');return}
@@ -239,8 +239,8 @@ function inDanger(){var hr=new Date().getHours(),p=peakStart(),d=(hr-p+24)%24;re
 function sGround(u){var st=GR[u.g],o='<h1 class="disp sh1">Ground yourself</h1><p class="muted">Tap once for each one you notice. Say it in your head or out loud.</p><div class="gstage"><div class="gnum">'+st[1]+'</div><div class="gtxt">'+st[2]+'</div><div class="gdots">';for(var i=0;i<st[1];i++)o+='<button class="gd'+(i<u.gc?(i===u.gc-1?' on pop':' on'):'')+'" data-a="g-tap" aria-label="Found one"></button>';return o+'</div></div><div class="gprog">'+GR.map(function(g,i){return '<i class="'+(i<u.g?'on':i===u.g?'cur':'')+'"></i>'}).join('')+'</div>'+vowCard()+'<p style="margin-top:16px"><button class="link" data-a="slip-from-urge">I slipped</button> <button class="link" data-a="close">Leave</button></p>'}
 function displaySec(){return '<section class="sec"><div class="sh"><h2 class="disp">Display and feedback</h2></div><label class="fl">Theme</label><div class="seg" style="grid-template-columns:repeat(3,1fr)">'+[['auto','Auto'],['light','Light'],['dark','Dark']].map(function(x){return '<button data-a="theme" data-v="'+x[0]+'" class="'+(S.theme===x[0]?'on':'')+'" aria-pressed="'+(S.theme===x[0])+'">'+x[1]+'</button>'}).join('')+'</div><div class="row mt"><button class="btn ghost" data-a="sound">Sound and vibration: '+(S.sound?'on':'off')+'</button><button class="btn ghost" data-a="discreet">Discreet mode: '+(S.discreet?'on':'off')+'</button></div><p class="fine">Discreet mode hides habit names on screen. Sound and vibration are off by default so the app stays quiet in public.</p></section>'}
 var deferred=null;
-window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;if(ui.tab==='you'&&!ui.sheet&&S.onboarded)render()});
-window.addEventListener('appinstalled',function(){deferred=null;toast('Installed. Find Unbound on your home screen.');render()});
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;splashRefresh();if(ui.tab==='you'&&!ui.sheet&&S.onboarded)render()});
+window.addEventListener('appinstalled',function(){deferred=null;splashRefresh();toast('Installed. Find Unbound on your home screen.');render()});
 function isStandalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
 function installSec(){
   if(location.protocol==='file:')return '';
@@ -249,9 +249,57 @@ function installSec(){
   var b=deferred?'<button class="btn block" data-a="install">Add to home screen</button>':ios?'<p class="muted">In Safari, tap the Share button, then choose Add to Home Screen.</p>':'<p class="muted">Open your browser menu and choose Install app or Add to Home screen.</p>';
   return '<section class="sec"><div class="sh"><h2 class="disp">Home screen</h2></div><p class="muted" style="margin:8px 0">Install Unbound for one-tap access and full-screen use. It works offline.</p>'+b+'</section>'}
 function failView(){$('#app').innerHTML='<div class="card" style="margin-top:20px"><h1 class="disp sh1">Something went wrong</h1><p>Your data is safe. Reload the view. If it keeps happening, save a backup file first.</p><div class="row mt"><button class="btn" data-a="retry">Reload view</button><button class="btn ghost" data-a="export-file">Save a backup file</button></div></div>'}
+function RED(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)}
+function navDir(){var ix=TB.indexOf(ui.tab);return ui.pi!=null&&ui.pi!==ix?(ix>ui.pi?' fwd':' back'):''}
+function postFx(){
+  var bw=ui.bw=ui.bw||{};
+  $$('i[data-k]').forEach(function(el){var k=el.dataset.k,w=+el.dataset.w,o=bw[k];bw[k]=w;if(o==null||o===w||ui.fresh||RED())return;el.style.width=o+'%';void el.offsetWidth;el.style.transition='width .9s cubic-bezier(.2,.8,.2,1)';el.style.width=w+'%'});
+  if(ui.fresh&&!RED())$$('.st b,.mini b').forEach(function(e){if(/^\d+$/.test(e.textContent))countUp(e,+e.textContent)});
+  ui.twNew=false;
+}
+document.addEventListener('pointerdown',function(e){if(RED())return;var t=e.target.closest&&e.target.closest('.btn:not(.fab),.chip,.q,.mv,.seg button');if(!t)return;var r=t.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,sp=document.createElement('span');sp.className='ripple';sp.style.width=sp.style.height=d+'px';sp.style.left=(e.clientX-r.left-d/2)+'px';sp.style.top=(e.clientY-r.top-d/2)+'px';t.appendChild(sp);setTimeout(function(){sp.remove()},600)},true);
+var NOSPLASH=/[?&]a=urge/.test(location.search);
+function installBlock(){
+  if(location.protocol==='file:'||isStandalone())return '';
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(deferred)return '<button class="btn ghost" data-a="install">Install the app</button><p class="sp-inst">Adds Unbound to your home screen. Works offline.</p>';
+  return '<p class="sp-inst">'+(ios?'To install: tap Share in Safari, then Add to Home Screen.':'To install: open your browser menu and choose Install app or Add to Home screen.')+'</p>'}
+function splashHtml(){
+  var nw=!S.onboarded||!S.habits.length,hr=new Date().getHours(),g=hr<5?'Still up':hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
+  var st='',em='',T=[[12,60,.2,34],[48,34,.32,52],[96,10,.44,72],[160,38,.56,48],[212,20,.68,64],[248,56,.8,38]];
+  for(var i=0;i<26;i++)st+='<i style="left:'+((i*37+11)%100)+'%;top:'+((i*53+7)%62)+'%;animation-delay:-'+((i*7)%32)/10+'s"></i>';
+  for(i=0;i<8;i++)em+='<span class="sp-em" style="left:'+(8+i*12)+'%;--dx:'+((i%2?1:-1)*(8+i*3))+'px;animation-delay:'+(i*0.9)+'s"></span>';
+  var cit='<svg class="sp-cit" viewBox="0 0 260 110" aria-hidden="true"><line x1="0" y1="104" x2="260" y2="104" stroke="#3E6A74" stroke-width="2"/>';
+  T.forEach(function(t,k){var x=t[0],h=t[3],w=t[3]>60?44:36,y=104-t[3],d=(.2+k*.16).toFixed(2)+'s';
+    cit+='<g class="sp-t" style="--d:'+d+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#4E7F8A"/>';
+    for(var c=0;c<3;c++)cit+='<rect x="'+(x+c*(w/3)+1)+'" y="'+(y-7)+'" width="'+(w/3-3)+'" height="7" fill="#4E7F8A"/>';
+    cit+='<path d="M'+(x+w/2-4)+' 104v-14a4 4 0 0 1 8 0v14z" fill="#1F4650"/></g>';
+    cit+='<rect class="sp-w" style="--d:'+(.9+k*.15).toFixed(2)+'s" x="'+(x+w/2-3)+'" y="'+(y+10)+'" width="6" height="9" rx="2"/>'});
+  cit+='<line x1="'+(160+22)+'" y1="'+(104-72-7)+'" x2="'+(160+22)+'" y2="'+(104-72-26)+'" stroke="#8FB0B0" stroke-width="1.5"/><path class="sp-flag" d="M182 '+(104-72-26)+'l16 5l-16 5z" fill="var(--torch)"/></svg>';
+  var word='UNBOUND'.split('').map(function(c,i){return '<span style="--i:'+i+'">'+c+'</span>'}).join('');
+  var h='<div class="sp-stars">'+st+'</div>'+em+'<div class="sp-ring"></div>'+cit+'<h1 class="disp" aria-label="Unbound">'+word+'</h1>';
+  if(nw){
+    h+='<p class="sp-sub">Break a habit. Build a citadel that lasts. Every clean day and every urge you ride out adds a stone.</p><div class="sp-act"><button class="btn torch" data-sp="go" id="spGo">Get started</button><div id="spInst">'+installBlock()+'</div></div><p class="sp-fine">Free and private. No account needed.</p>';
+  }else{
+    var hb=H(),sd=hb?streak(hb):0,rk=rank();
+    h+='<p class="sp-hello">'+g+'. Welcome back.</p><div class="sp-chips"><b>Day '+sd+'</b><b>'+rk.cur.n+'</b><b>'+rk.x+' XP</b></div><div class="sp-bar" style="--bt:'+(RED()?.01:2.2)+'s"><i></i></div><p class="sp-tap">Tap to continue</p>';
+  }
+  return h}
+function splashClose(go){var el=$('#splash');if(!el||el.classList.contains('out'))return;clearTimeout(spl.t);el.classList.add('out');setTimeout(function(){el.remove();document.body.style.overflow=ui.sheet?'hidden':''},RED()?10:460)}
+var spl={t:null,nw:null};
+function splash(){
+  if(NOSPLASH||ui.sheet==='urge'||$('#splash'))return;
+  var el=document.createElement('div');el.id='splash';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Welcome to Unbound');
+  spl.nw=!S.onboarded||!S.habits.length;el.innerHTML=splashHtml();document.body.appendChild(el);document.body.style.overflow='hidden';
+  el.addEventListener('click',function(e){var b=e.target.closest('[data-sp],[data-a]');if(b&&b.dataset.a)return;splashClose(true)});
+  document.addEventListener('keydown',function esc(e){if(!$('#splash')){document.removeEventListener('keydown',esc);return}if(e.key==='Escape'||(e.key==='Enter'&&!e.target.closest('button')))splashClose(true)});
+  if(spl.nw){var g=$('#spGo');if(g)setTimeout(function(){try{g.focus({preventScroll:true})}catch(x){}},2200)}
+  else spl.t=setTimeout(function(){splashClose(false)},RED()?1200:4300);
+}
+function splashRefresh(){var el=$('#splash');if(!el)return;var nw=!S.onboarded||!S.habits.length;if(nw!==spl.nw){spl.nw=nw;el.innerHTML=splashHtml();if(!nw)spl.t=setTimeout(function(){splashClose(false)},3000);return}var i=$('#spInst');if(i)i.innerHTML=installBlock()}
 var TD={body:'Built by movement, daylight and sleep.',mind:'Built by urges ridden out, reading and journaling.',space:'Built by friction: plans, night watch and a safer phone setup.',bond:'Built by reaching out and spending time with people.',purpose:'Built by your vow and by time on what you care about.'};
 var lastC={x:window.innerWidth/2,y:window.innerHeight/2};
-function towerInfo(){var k=ui.tw;if(!k)return '<p class="cap">Tap a tower to see what builds it.</p>';var L=lvl(k),p=S.towers[k]||0,need=(L+1)*(L+1)-p;return '<div class="note"><b>'+TN[k]+' tower, level '+L+'</b>'+(L>=8?'Fully built. ':need+' more point'+(need===1?'':'s')+' to reach level '+(L+1)+'. ')+TD[k]+'</div>'}
+function towerInfo(){var k=ui.tw;if(!k)return '<p class="cap">Tap a tower to see what builds it.</p>';var L=lvl(k),p=S.towers[k]||0,need=(L+1)*(L+1)-p;return '<div class="note'+(ui.twNew?' slide':'')+'"><b>'+TN[k]+' tower, level '+L+'</b>'+(L>=8?'Fully built. ':need+' more point'+(need===1?'':'s')+' to reach level '+(L+1)+'. ')+TD[k]+'</div>'}
 function levelDiff(){var cur={};TOWERS.forEach(function(t){cur[t[0]]=lvl(t[0])});ui.pop=null;if(ui.prevLv){TOWERS.forEach(function(t){if(cur[t[0]]>ui.prevLv[t[0]]){(ui.pop=ui.pop||{})[t[0]]=1;toast(TN[t[0]]+' tower reached level '+cur[t[0]])}})}ui.prevLv=cur}
 function floatXP(n){var d=document.createElement('div');d.className='fx';d.textContent='+'+n;d.style.left=lastC.x+'px';d.style.top=lastC.y+'px';document.body.appendChild(d);setTimeout(function(){d.remove()},1150)}
 function burst(){for(var i=0;i<9;i++){var d=document.createElement('i'),a=i/9*6.283,r=38+Math.random()*30;d.className='sp';d.style.left=lastC.x+'px';d.style.top=lastC.y+'px';document.body.appendChild(d);if(d.animate)d.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:'translate(calc(-50% + '+Math.cos(a)*r+'px),calc(-50% + '+Math.sin(a)*r+'px)) scale(.2)',opacity:0}],{duration:600,easing:'ease-out'});setTimeout(function(x){return function(){x.remove()}}(d),640)}}
@@ -262,7 +310,7 @@ function dayRead(i,c){var d=fmtDate(Date.now()-(34-i)*DAY),t=c.charAt(0)==='n'?'
 function reclaimed(h){return Math.round(daysWon(h)*S.hours*10)/10}
 function peakStart(){var D=realInsights(H());if(D.n<3)return 21;var p=peakWin(D.counts);return p?p.s:21}
 function dangerBanner(){var hr=new Date().getHours(),p=peakStart(),d=(hr-p+24)%24,inw=d<=2;if(!inw&&d<22)return '';var done=(S.nights[today()]||{}).paid;return '<div class="warn"><p><b>'+(inw?'Danger hour is now.':'Danger hour starts at '+pad(p)+':00.')+'</b> '+(done?'Night watch is done. If an urge hits, open the Urge Lab.':'Phone out of reach and into a shared room. Run your night watch below.')+'</p><button class="btn torch" data-a="'+(done?'urge-open':'to-night')+'">'+(done?'Urge Lab':'Night watch')+'</button></div>'}
-function bossCard(){var b=weekBoss(),s=b.s,left=Math.max(0,b.hp-s.dmg),pct=Math.round(left/b.hp*100),dl=7-((new Date().getDay()+6)%7);return '<section class="card boss'+(ui.bh?' hit':'')+'" style="margin-top:14px"><div class="bt"><span class="lab">Weekly siege</span><span class="sub">'+dl+' day'+(dl===1?'':'s')+' left</span></div><h3>'+esc(b.n)+'</h3><p class="sub">'+(s.won?'Defeated this week. A new boss arrives on Monday.':esc(b.d))+'</p><div class="bar" role="progressbar" aria-label="Boss health" aria-valuemin="0" aria-valuemax="'+b.hp+'" aria-valuenow="'+left+'"><i style="width:'+pct+'%"></i></div><div class="bt"><span class="sub">'+left+' of '+b.hp+' HP</span><span class="sub">'+(s.won?'Trophy earned':'Quests, urges and plans deal damage. A slip heals it a little.')+'</span></div></section>'}
+function bossCard(){var b=weekBoss(),s=b.s,left=Math.max(0,b.hp-s.dmg),pct=Math.round(left/b.hp*100),dl=7-((new Date().getDay()+6)%7);return '<section class="card boss'+(ui.bh?' hit':'')+'" style="margin-top:14px"><div class="bt"><span class="lab">Weekly siege</span><span class="sub">'+dl+' day'+(dl===1?'':'s')+' left</span></div><h3>'+esc(b.n)+'</h3><p class="sub">'+(s.won?'Defeated this week. A new boss arrives on Monday.':esc(b.d))+'</p><div class="bar" role="progressbar" aria-label="Boss health" aria-valuemin="0" aria-valuemax="'+b.hp+'" aria-valuenow="'+left+'"><i data-k="boss" data-w="'+pct+'" style="width:'+pct+'%"></i></div><div class="bt"><span class="sub">'+left+' of '+b.hp+' HP</span><span class="sub">'+(s.won?'Trophy earned':'Quests, urges and plans deal damage. A slip heals it a little.')+'</span></div></section>'}
 function nightCard(){var d=S.nights[today()]||{},hr=new Date().getHours(),late=hr>=18||hr<4;return '<section class="sec" id="night"><div class="sh"><h2 class="disp">Night watch</h2><span class="muted">'+(d.paid?'Done tonight':'+20 XP')+'</span></div>'+(late?'':'<p class="muted" style="margin:6px 0">Best done in the evening. Many slips happen after dark, so set the night up before it starts.</p>')+NW.map(function(x){var on=d[x[0]];return '<button class="q'+(on?' done':'')+'" data-a="nw" data-v="'+x[0]+'" aria-pressed="'+!!on+'"><span class="ck">'+(on?CHECK:'')+'</span><span class="qt">'+esc(x[1])+'</span></button>'}).join('')+(d.paid?'<div class="note"><b>Locked in</b>The night is set. If an urge comes anyway, you have the Urge Lab.</div>':'')+'</section>'}
 function vowCard(){if(!S.vow&&!S.why&&!S.ally)return '';return '<div class="vc">'+(S.vow?'<span class="lab">Your vow</span><p class="vt">'+esc(S.vow)+'</p>':'')+(S.why?'<span class="lab" style="display:block;margin-top:10px">Your why</span><p style="margin-top:2px">'+esc(S.why)+'</p>':'')+(S.ally?'<button class="btn ghost block mt" data-a="copy-msg" data-v="0">Copy an SOS message for '+esc(S.ally)+'</button>':'')+'</div>'}
 function msgs(){var n=S.ally||'';return [['Urge SOS','Hey '+n+', I am having a rough urge right now. Can you talk or message me for ten minutes? You do not need to fix anything.'],['Check-in','Hey '+n+', quick check-in. Today was hard and I am staying on track. Could you ask me tomorrow how tonight went?'],['Win','Hey '+n+', small win. I rode out an urge today and I am on a '+streak(H())+' day streak. Wanted you to know.']]}
@@ -293,7 +341,7 @@ function fortress(){
   function crown(x,y,w,f){var n=w/5;return '<rect x="'+x+'" y="'+(y-6)+'" width="'+n+'" height="6" fill="'+f+'"/><rect x="'+(x+2*n)+'" y="'+(y-6)+'" width="'+n+'" height="6" fill="'+f+'"/><rect x="'+(x+4*n)+'" y="'+(y-6)+'" width="'+n+'" height="6" fill="'+f+'"/>'}
   var hr=new Date().getHours(),nt=hr>=19||hr<6,dk=(hr>=17&&hr<19)||(hr>=5&&hr<7);
   s+='<rect x="0" y="0" width="340" height="132" rx="10" fill="'+(nt?'var(--skyN)':dk?'var(--torch-soft)':'var(--sky)')+'"/>';
-  if(nt){[[30,18],[80,38],[140,14],[210,30],[250,12],[320,52],[120,52]].forEach(function(p){s+='<circle class="star" style="animation-delay:-'+(p[0]%30)/10+'s" cx="'+p[0]+'" cy="'+p[1]+'" r="1.3" fill="var(--star)"/>'});s+='<circle cx="298" cy="26" r="9" fill="var(--star)"/>'}else{s+='<circle cx="298" cy="26" r="10" fill="var(--torch)"/>';s+='<g class="cloud" style="animation-delay:-9s"><ellipse cx="0" cy="38" rx="22" ry="6" fill="var(--surface)" opacity=".6"/><ellipse cx="14" cy="34" rx="14" ry="6" fill="var(--surface)" opacity=".6"/></g><g class="cloud c2" style="animation-delay:-30s"><ellipse cx="0" cy="70" rx="26" ry="7" fill="var(--surface)" opacity=".5"/><ellipse cx="-14" cy="66" rx="15" ry="6" fill="var(--surface)" opacity=".5"/></g>'}
+  if(nt){[[30,18],[80,38],[140,14],[210,30],[250,12],[320,52],[120,52]].forEach(function(p){s+='<circle class="star" style="animation-delay:-'+(p[0]%30)/10+'s" cx="'+p[0]+'" cy="'+p[1]+'" r="1.3" fill="var(--star)"/>'});s+='<circle class="moonglow" cx="298" cy="26" r="15" fill="var(--star)" opacity=".18"/><circle cx="298" cy="26" r="9" fill="var(--star)"/><line class="shoot" x1="0" y1="0" x2="-16" y2="-7" stroke="var(--star)" stroke-width="1.5" stroke-linecap="round"/>';[[48,92,0],[100,84,2],[236,88,1],[304,100,3]].forEach(function(q){s+='<circle class="ff" style="animation-delay:-'+q[2]+'s" cx="'+q[0]+'" cy="'+q[1]+'" r="1.8" fill="var(--torch)"/>'})}else{s+='<g class="rays" stroke="var(--torch)" stroke-width="1.6" stroke-linecap="round">'+[0,45,90,135,180,225,270,315].map(function(a){var r=a*Math.PI/180;return '<line x1="'+(298+Math.cos(r)*14).toFixed(1)+'" y1="'+(26+Math.sin(r)*14).toFixed(1)+'" x2="'+(298+Math.cos(r)*19).toFixed(1)+'" y2="'+(26+Math.sin(r)*19).toFixed(1)+'"/>'}).join('')+'</g>';s+='<circle cx="298" cy="26" r="10" fill="var(--torch)"/>';s+='<g class="cloud" style="animation-delay:-9s"><ellipse cx="0" cy="38" rx="22" ry="6" fill="var(--surface)" opacity=".6"/><ellipse cx="14" cy="34" rx="14" ry="6" fill="var(--surface)" opacity=".6"/></g><g class="cloud c2" style="animation-delay:-30s"><ellipse cx="0" cy="70" rx="26" ry="7" fill="var(--surface)" opacity=".5"/><ellipse cx="-14" cy="66" rx="15" ry="6" fill="var(--surface)" opacity=".5"/></g><g class="bird" style="animation-delay:-6s"><path d="M0 0q3-4 6 0q3-4 6 0" fill="none" stroke="var(--stone-dark)" stroke-width="1.2" stroke-linecap="round"/></g><g class="bird" style="animation-delay:-15s;animation-duration:31s"><path d="M0 0q3-4 6 0q3-4 6 0" fill="none" stroke="var(--stone-dark)" stroke-width="1.2" stroke-linecap="round"/></g>'}
   s+='<rect x="0" y="132" width="340" height="2" fill="var(--stone-dark)"/>';
   s+='<rect x="20" y="108" width="300" height="24" fill="var(--stone-dark)"/>'+crown(20,108,300,'var(--stone-dark)');
   var kh=60+rk*12;
@@ -323,10 +371,10 @@ function vToday(){
   var ms=Date.now()-lastReset(h),hh=Math.floor(ms/HR)%24,mm=Math.floor(ms/6e4)%60,ci=S.checkins[today()];
   var o='<div class="chips" style="margin-top:6px">'+S.habits.map(function(x){return '<button class="chip'+(x.id===h.id?' on':'')+'" data-a="habit" data-v="'+x.id+'">'+esc(dn(x))+'</button>'}).join('')+'<button class="chip add" data-a="addh-open">+ Habit</button></div>';
   o+='<section class="card hero"><div class="heroTop"><div><div class="lab">'+esc(dn(h))+' · current streak</div><div class="big" id="bigN">'+st+'</div><div class="unit">'+(st===1?'day':'days')+' clean</div><div class="sub" id="subT">plus '+hh+'h '+mm+'m</div></div>';
-  o+='<div class="rk"><div class="lab">Rank</div><div class="rkn">'+r.cur.n+'</div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(r.pct*100)+'"><i style="width:'+Math.round(r.pct*100)+'%"></i></div><div class="sub">'+(r.nx?(r.nx.x-r.x)+' XP to '+r.nx.n:'Top rank reached')+'</div></div></div>';
+  o+='<div class="rk"><div class="lab">Rank</div><div class="rkn">'+r.cur.n+'</div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(r.pct*100)+'"><i data-k="rank" data-w="'+Math.round(r.pct*100)+'" style="width:'+Math.round(r.pct*100)+'%"></i></div><div class="sub">'+(r.nx?(r.nx.x-r.x)+' XP to '+r.nx.n:'Top rank reached')+'</div></div></div>';
   o+=fortress()+towerInfo()+'<p class="cap">A slip resets the streak. It never touches your towers, XP or days won.</p>'+roadmap(h);
   o+='<div class="mini"><span><b>'+daysWon(h)+'</b>days won</span><span><b>'+bestOf(h)+'</b>best streak</span><span><b>'+S.urges.length+'</b>urges ridden out</span><span><b>'+reclaimed(h)+'</b>hours reclaimed</span></div></section>'+dangerBanner()+bossCard();
-  o+='<section class="sec"><div class="sh"><h2 class="disp">Today’s work</h2><span class="muted">'+nd+' of 4</span></div><div class="prog"><i style="width:'+(nd*25)+'%"></i></div>';
+  o+='<section class="sec"><div class="sh"><h2 class="disp">Today’s work</h2><span class="muted">'+nd+' of 4</span></div><div class="prog"><i data-k="quests" data-w="'+(nd*25)+'" style="width:'+(nd*25)+'%"></i></div>';
   o+=focusRow();
   o+=q.map(function(x){var d=dn_[x.id];return '<button class="q'+(d?' done':'')+(ui.just===x.id?' just':'')+'" data-a="q" data-v="'+x.id+'" aria-pressed="'+!!d+'"><span class="ck">'+(d?CHECK:'')+'</span><span class="qt"><span class="tag">'+TN[x.t]+' tower</span>'+esc(x.q)+'</span><span class="xp'+(S.focus[today()]===x.t?' boost':'')+'">+'+qxp(x)+'</span></button>'}).join('');
   if(S.cleared[today()]){var cr=S.crates[today()];o+=cr?'<div class="note'+(ui.copen?' reveal':'')+'"><b>Supply crate</b>'+esc(cr.t)+'</div>':'<button class="crate" data-a="crate"><svg viewBox="0 0 64 56" width="56" height="49" aria-hidden="true"><g class="lid"><rect x="6" y="8" width="52" height="12" rx="2" fill="var(--torch)"/></g><rect x="10" y="20" width="44" height="32" fill="var(--stone-dark)"/><rect x="28" y="20" width="8" height="32" fill="var(--torch)"/></svg>Open your supply crate</button>';o+='<div class="note"><b>Field note</b>'+esc(NOTES[seedOf(today())%NOTES.length])+'</div>'}
@@ -361,13 +409,13 @@ function vInsights(){
   o+='</div>'+weekSec(h)+'<section class="sec"><div class="stats"><div class="st"><b>'+D.stats.urges+'</b><span>urges ridden out</span></div><div class="st"><b>'+(D.avg==null?'-':D.avg.toFixed(1))+'</b><span>average drop (of 10)</span></div><div class="st"><b>'+D.stats.won+'</b><span>days won</span></div><div class="st"><b>'+D.stats.best+'</b><span>best streak</span></div><div class="st"><b>'+D.stats.slips+'</b><span>slips logged</span></div></div></section>';
   o+='<section class="sec"><div class="sh"><h2 class="disp">Danger hours</h2></div>';
   if(pk){var a=pad(pk.s)+':00',z=pad((pk.s+3)%24)+':00';o+='<p>Your riskiest window is <b>'+a+' to '+z+'</b>, with '+pk.v+' of '+tot+' logged events.</p>'}
-  o+='<div class="hours" role="group" aria-label="Urges and slips by hour of day">'+D.counts.map(function(c,i){return '<button class="hcol'+(ui.hr===i?' sel':'')+'" data-a="hour" data-v="'+i+'" aria-label="'+pad(i)+':00, '+c+' events"><i class="'+(peak.indexOf(i)>=0?'pk':'')+'" style="height:'+Math.round(c/mx*100)+'%"></i></button>'}).join('')+'</div><div class="haxis">'+[0,6,12,18,23].map(function(i){return '<span style="left:'+((i+.5)/24*100)+'%">'+i+'</span>'}).join('')+'</div><p class="read">'+(ui.hr!=null?pad(ui.hr)+':00 to '+pad((ui.hr+1)%24)+':00, '+D.counts[ui.hr]+' event'+(D.counts[ui.hr]===1?'':'s'):'Tap a bar to read it.')+'</p>';
+  o+='<div class="hours" role="group" aria-label="Urges and slips by hour of day">'+D.counts.map(function(c,i){return '<button class="hcol'+(ui.hr===i?' sel':'')+'" data-a="hour" style="--i:'+i+'" data-v="'+i+'" aria-label="'+pad(i)+':00, '+c+' events"><i class="'+(peak.indexOf(i)>=0?'pk':'')+'" style="height:'+Math.round(c/mx*100)+'%"></i></button>'}).join('')+'</div><div class="haxis">'+[0,6,12,18,23].map(function(i){return '<span style="left:'+((i+.5)/24*100)+'%">'+i+'</span>'}).join('')+'</div><p class="read">'+(ui.hr!=null?pad(ui.hr)+':00 to '+pad((ui.hr+1)%24)+':00, '+D.counts[ui.hr]+' event'+(D.counts[ui.hr]===1?'':'s'):'Tap a bar to read it.')+'</p>';
   if(pk&&!ex)o+='<button class="btn ghost mt" data-a="plan-peak" data-v="'+pk.s+'">Make a plan for this window</button>';
   o+='</section><section class="sec"><div class="sh"><h2 class="disp">What sets it off</h2></div>';
   if(D.trig.length){var tm=D.trig[0][1];o+=D.trig.map(function(t){return '<div class="tb"><span>'+esc(t[0])+'</span><span class="t"><i style="width:'+Math.round(t[1]/tm*100)+'%"></i></span><span>'+t[1]+'</span></div>'}).join('')}else o+='<p class="muted">Tag triggers when you ride out an urge or log a slip.</p>';
   o+='</section><section class="sec"><div class="sh"><h2 class="disp">Urge lab</h2><span class="muted">before and after</span></div>';
   if(D.surfs.length){o+='<div class="ba" role="img" aria-label="Urge strength before and after each ride">'+D.surfs.map(function(p){return '<div class="bap"><i class="b" style="height:'+p[0]*10+'%"></i><i class="a" style="height:'+p[1]*10+'%"></i></div>'}).join('')+'</div><div class="leg"><span><i style="background:var(--stone-dark)"></i>Before</span><span><i style="background:var(--teal)"></i>After</span></div>'}else o+='<p class="muted">Ride out an urge and rate it afterwards to see the drop.</p>';
-  o+='</section><section class="sec"><div class="sh"><h2 class="disp">Last 35 days</h2></div><div class="heat" role="group" aria-label="Calendar of clean days and slips">'+D.cal.map(function(c,i){return '<button class="hc '+c+(ui.dy===i?' sel':'')+'" data-a="day" data-v="'+i+'" aria-label="'+fmtDate(Date.now()-(34-i)*DAY)+'"></button>'}).join('')+'</div><p class="read">'+(ui.dy!=null?dayRead(ui.dy,D.cal[ui.dy]):'Tap a day to read it.')+'</p><div class="leg"><span><i style="background:var(--good)"></i>Clean</span><span><i style="background:var(--slip)"></i>Slip</span><span><i style="background:var(--torch);border-radius:50%"></i>Urge ridden out</span></div></section>';
+  o+='</section><section class="sec"><div class="sh"><h2 class="disp">Last 35 days</h2></div><div class="heat" role="group" aria-label="Calendar of clean days and slips">'+D.cal.map(function(c,i){return '<button class="hc '+c+(ui.dy===i?' sel':'')+'" data-a="day" style="--i:'+i+'" data-v="'+i+'" aria-label="'+fmtDate(Date.now()-(34-i)*DAY)+'"></button>'}).join('')+'</div><p class="read">'+(ui.dy!=null?dayRead(ui.dy,D.cal[ui.dy]):'Tap a day to read it.')+'</p><div class="leg"><span><i style="background:var(--good)"></i>Clean</span><span><i style="background:var(--slip)"></i>Slip</span><span><i style="background:var(--torch);border-radius:50%"></i>Urge ridden out</span></div></section>';
   var ks=Object.keys(S.checkins).sort().slice(-14);
   o+='<section class="sec"><div class="sh"><h2 class="disp">Mood</h2><span class="muted">last '+ks.length+' check-ins</span></div>';
   if(ks.length>=2){var pts=ks.map(function(k,i){return [10+i*(260/(ks.length-1)),52-(S.checkins[k].mood-1)*11]}),l=pts[pts.length-1];o+='<svg class="spark" viewBox="0 0 280 60" role="img" aria-label="Mood trend"><polyline fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" points="'+pts.map(function(p){return p[0]+','+p[1]}).join(' ')+'"/><circle cx="'+l[0]+'" cy="'+l[1]+'" r="4.5" fill="var(--torch)"/></svg>'}else o+='<p class="muted">Check in on two different days to see a line.</p>';
@@ -422,7 +470,7 @@ function sUrge(){
   if(u.step===1)return '<button class="link" data-a="close">Close</button><h1 class="disp sh1">Urge incoming</h1><p>Urges come in waves. They rise, peak and fade, even when you do nothing. You only need to outlast the peak.</p><label class="fl" for="uBefore">How strong is it right now?</label><div class="lv" id="uBeforeV">'+u.before+'</div><input type="range" id="uBefore" min="1" max="10" value="'+u.before+'"><div class="scale"><span>Faint</span><span>Overwhelming</span></div><label class="fl">What set it off? (optional)</label><div class="chips">'+TRIG.map(function(t){return chip('urge',t,u.trig.indexOf(t)>=0)}).join('')+'</div><button class="btn block mt" data-a="u2">Next</button>'+why;
   if(u.step===2)return '<button class="link" data-a="close">Close</button><h1 class="disp sh1">Change your state</h1><p>Pick one move to start with. Then the timer begins.</p>'+allMoves().map(function(m){return '<button class="mv'+(u.move===m.id?' on':'')+'" data-a="u-move" data-v="'+m.id+'"><b>'+m.n+'</b><span>'+m.h+'</span></button>'}).join('')+'<label class="fl">Breathing pattern</label><div class="chips"><button class="chip'+(u.pat==='46'?' on':'')+'" data-a="u-pat" data-v="46">Calm 4-6</button><button class="chip'+(u.pat==='box'?' on':'')+'" data-a="u-pat" data-v="box">Box 4-4-4-4</button></div><button class="btn block mt" data-a="u3">Start the 10-minute wave</button><button class="btn ghost block mt" data-a="u-ground">Ground yourself instead (5-4-3-2-1)</button>';
   if(u.step===3&&u.mode==='ground')return sGround(u);
-  if(u.step===3)return '<h1 class="disp sh1">Ride it out</h1><div class="orbw"><div class="orb"></div></div><div class="tm" id="tm">10:00</div><div class="bl" id="bl">Breathe in</div><p class="pr" id="pr">'+PROMPTS[0]+'</p>'+waveSvg()+'<div class="row"><button class="btn ghost" data-a="u-ext">Add 5 minutes</button><button class="btn" data-a="u-end">I am through the peak</button></div>'+vowCard()+'<p style="margin-top:16px"><button class="link" data-a="slip-from-urge">I slipped</button> <button class="link" data-a="close">Leave</button></p>'+why;
+  if(u.step===3)return '<h1 class="disp sh1">Ride it out</h1><div class="orbw'+(u.pat==='box'?' box':'')+'"><div class="orb"></div></div><div class="tm" id="tm">10:00</div><div class="bl" id="bl">Breathe in</div><p class="pr" id="pr">'+PROMPTS[0]+'</p>'+waveSvg()+'<div class="row"><button class="btn ghost" data-a="u-ext">Add 5 minutes</button><button class="btn" data-a="u-end">I am through the peak</button></div>'+vowCard()+'<p style="margin-top:16px"><button class="link" data-a="slip-from-urge">I slipped</button> <button class="link" data-a="close">Leave</button></p>'+why;
   if(u.step===4)return '<h1 class="disp sh1">How strong is it now?</h1><p>You rode it for '+Math.floor(u.secs/60)+' min '+(u.secs%60)+' s.</p><div class="lv" id="uAfterV">'+u.after+'</div><input type="range" id="uAfter" min="1" max="10" value="'+u.after+'" aria-label="Urge strength now"><div class="scale"><span>Gone</span><span>Same as before</span></div><button class="btn block mt" data-a="u-done">Save</button>';
   var drop=u.before-u.after;
   return '<svg class="okc" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="var(--good)" stroke-width="3"/><path d="M14 27l8 8 16-18" fill="none" stroke="var(--good)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 class="disp sh1">'+(drop>0?'It dropped':'You stayed with it')+'</h1><div class="stats"><div class="st"><b>'+u.before+'</b><span>before</span></div><div class="st"><b>'+u.after+'</b><span>after</span></div><div class="st"><b>+'+u.gotXp+'</b><span>XP</span></div></div><p class="mt">'+(drop>0?'The urge fell by '+drop+' point'+(drop===1?'':'s')+' without you acting on it. That is real data about your own brain.':'It is still strong, and that is allowed. Another five minutes often takes the edge off.')+'</p>'+(u.after>=u.before-1?'<button class="btn block mt" data-a="u-more">Ride 5 more minutes</button>':'')+'<button class="btn '+(u.after>=u.before-1?'ghost ':'')+'block mt" data-a="close">Back to the citadel</button>';
@@ -447,10 +495,10 @@ function renderSheet(){
   el.hidden=false;document.body.style.overflow='hidden';
   var f={ob:sOb,urge:sUrge,slip:sSlip,cin:sCin,addh:sAddh,cele:sCele}[ui.sheet];
   var sc=$('.sheet',el),top=sc?sc.scrollTop:0;
-  el.innerHTML='<div class="sheet'+(ui.shIn?' in':'')+'" role="dialog" aria-modal="true"><div class="sheetin">'+f()+'</div></div>';
-  $('.sheet',el).scrollTop=top;ui.shIn=false;
+  el.innerHTML='<div class="sheet'+(ui.shIn?' in':'')+'" role="dialog" aria-modal="true"><div class="sheetin'+(ui.stIn?' step':'')+'">'+f()+'</div></div>';
+  $('.sheet',el).scrollTop=top;ui.shIn=false;ui.stIn=false;
 }
-function closeSheet(){clearInterval(ui.tmr);clearUrge();relLock();ui.sheet=null;renderSheet();render()}
+function closeSheet(){clearInterval(ui.tmr);clearUrge();relLock();var sh=$('#sheet .sheet');ui.sheet=null;if(sh&&!RED()){sh.classList.add('out');setTimeout(function(){if(!ui.sheet)renderSheet()},210)}else renderSheet();render()}
 function sync(){if(!ui.sheet)return;var st=ui[ui.sheet];if(!st)return;$$('#sheet [data-k]').forEach(function(e){st[e.dataset.k]=e.value})}
 
 /* ---------- urge timer ---------- */
@@ -464,8 +512,8 @@ function tick(){
   $('#pr').textContent=P[Math.floor((now-u.t0)/30000)%P.length];
   if(left<=0)endWave();
 }
-function startWave(){var u=ui.urge;u.step=3;u.phi=-1;u.t0=Date.now();u.endAt=u.t0+(u.dur||600)*1000;saveUrge();getLock();renderSheet();clearInterval(ui.tmr);ui.tmr=setInterval(tick,250);tick()}
-function endWave(){var u=ui.urge;clearInterval(ui.tmr);clearUrge();relLock();u.secs=Math.round((Date.now()-u.t0)/1000);u.after=u.before;u.step=4;renderSheet()}
+function startWave(){var u=ui.urge;u.step=3;u.phi=-1;ui.stIn=true;u.t0=Date.now();u.endAt=u.t0+(u.dur||600)*1000;saveUrge();getLock();renderSheet();clearInterval(ui.tmr);ui.tmr=setInterval(tick,250);tick()}
+function endWave(){var u=ui.urge;clearInterval(ui.tmr);clearUrge();relLock();u.secs=Math.round((Date.now()-u.t0)/1000);u.after=u.before;u.step=4;ui.stIn=true;renderSheet()}
 
 /* ---------- actions ---------- */
 function openSheet(n){ui.sheet=n;ui.shIn=true;renderSheet()}
@@ -481,10 +529,10 @@ function act0(a,b){
   case 'q':{var d=S.quests[today()]=S.quests[today()]||{};if(d[v])return;var q=QUESTS.filter(function(x){return x.id===v})[0];d[v]=1;ui.just=v;burst();chime('tick');S.towers[q.t]++;gain(qxp(q),TN[q.t]+' tower');if(todaysQuests().every(function(x){return d[x.id]})&&!S.cleared[today()]){S.cleared[today()]=1;gain(20,'Day cleared')}commit();return}
   case 'tog':{var g=b.dataset.g,st=ui[g],k=g==='cin'?'halt':'trig',i=st[k].indexOf(v);if(i>=0)st[k].splice(i,1);else st[k].push(v);renderSheet();return}
   case 'urge-open':ui.urge={step:1,before:6,trig:[],move:null,h:H().id,pat:'46'};openSheet('urge');return;
-  case 'u2':ui.urge.step=2;renderSheet();return;
+  case 'u2':ui.urge.step=2;ui.stIn=true;renderSheet();return;
   case 'u-move':ui.urge.move=ui.urge.move===v?null:v;renderSheet();return;
   case 'u-pat':ui.urge.pat=v;renderSheet();return;
-  case 'tower':ui.tw=ui.tw===v?null:v;ui.rf=v;render();return;
+  case 'tower':ui.tw=ui.tw===v?null:v;ui.rf=v;ui.twNew=true;render();return;
   case 'hour':ui.hr=ui.hr===+v?null:+v;render();return;
   case 'day':ui.dy=ui.dy===+v?null:+v;render();return;
   case 'u3':startWave();return;
@@ -493,7 +541,7 @@ function act0(a,b){
   case 'u-done':{var u=ui.urge,drop=u.before-u.after,xp=(u.secs>=180||u.mode==='ground')?30+Math.max(0,Math.min(15,drop*3)):5,n=S.urges.filter(function(x){return dkey(x.t)===today()&&x.xp>10}).length;if(xp>10&&n>=5)xp=5;
     S.urges.push({id:uid(),t:u.t0,h:u.h,before:u.before,after:u.after,secs:u.secs,trig:u.trig.slice(),move:u.move,xp:xp});
     S.towers.mind+=2;var mv=allMoves().filter(function(m){return m.id===u.move})[0];if(mv&&mv.tw)S.towers[mv.tw]++;
-    u.gotXp=xp;u.step=5;gain(xp,'Urge ridden out');checkBadges();save();renderSheet();return}
+    u.gotXp=xp;u.step=5;ui.stIn=true;gain(xp,'Urge ridden out');checkBadges();save();renderSheet();return}
   case 'u-more':{var p=ui.urge;ui.urge={step:3,before:p.after,trig:p.trig,move:p.move,h:p.h,dur:300,pat:p.pat};startWave();return}
   case 'slip-open':ui.slip={trig:[],note:'',next:''};openSheet('slip');return;
   case 'slip-from-urge':{var tr=ui.urge?ui.urge.trig.slice():[];clearInterval(ui.tmr);clearUrge();relLock();ui.slip={trig:tr,note:'',next:''};openSheet('slip');return}
@@ -522,8 +570,8 @@ function act0(a,b){
   case 'rep-add':{var rv=$('#repN').value.trim();if(!rv){toast('Type a replacement first');return}S.replace.push(rv);commit();return}
   case 'rep-del':S.replace.splice(+v,1);commit();return;
   case 'hrs':S.hours=parseFloat(v);commit();return;
-  case 'u-ground':{var ug=ui.urge;ug.mode='ground';ug.g=0;ug.gc=0;ug.t0=Date.now();ug.step=3;renderSheet();return}
-  case 'g-tap':{var gu=ui.urge;gu.gc++;chime('tick');if(gu.gc>=GR[gu.g][1]){gu.g++;gu.gc=0;if(gu.g>=GR.length){gu.secs=Math.round((Date.now()-gu.t0)/1000);gu.after=gu.before;gu.step=4}}renderSheet();return}
+  case 'u-ground':{var ug=ui.urge;ug.mode='ground';ug.g=0;ug.gc=0;ug.t0=Date.now();ug.step=3;ui.stIn=true;renderSheet();return}
+  case 'g-tap':{var gu=ui.urge;gu.gc++;chime('tick');if(gu.gc>=GR[gu.g][1]){gu.g++;gu.gc=0;if(gu.g>=GR.length){gu.secs=Math.round((Date.now()-gu.t0)/1000);gu.after=gu.before;gu.step=4;ui.stIn=true}}renderSheet();return}
   case 'focus':{if(Object.keys(S.quests[today()]||{}).length){toast('Focus is locked once you start your quests');return}S.focus[today()]=S.focus[today()]===v?null:v;commit();return}
   case 'crate':{if(S.crates[today()])return;var rr=Math.random(),cr;if(rr<.4)cr={t:'+25 bonus XP',x:25};else if(rr<.7){var tk=TOWERS[Math.floor(Math.random()*5)][0];S.towers[tk]+=2;cr={t:'+2 points for the '+TN[tk]+' tower',x:0}}else if(rr<.9)cr={t:'A rare find: +45 bonus XP',x:45};else{cr={t:'Golden crate: +80 bonus XP and +1 point in every tower',x:80};TOWERS.forEach(function(t){S.towers[t[0]]++})}S.crates[today()]=cr;ui.copen=true;burst();chime('win');if(cr.x)gain(cr.x,'Supply crate');commit();return}
   case 'theme':S.theme=v;applyTheme();save();render();return;
@@ -531,7 +579,7 @@ function act0(a,b){
   case 'sync-now':if(SY.ref&&SY.rw){SY.dirty=true;SY.tries=0;clearTimeout(SY.timer);flush();toast('Syncing')}else toast('Sync is not available here. Your data is saved on this device');return;
   case 'export-file':exportFile();return;
   case 'retry':ui.tab='today';render();return;
-  case 'install':if(deferred){var dp=deferred;dp.prompt();dp.userChoice.then(function(){deferred=null;render()},function(){deferred=null;render()})}return;
+  case 'install':if(deferred){var dp=deferred;dp.prompt();dp.userChoice.then(function(){deferred=null;splashRefresh();render()},function(){deferred=null;splashRefresh();render()})}return;
   case 'export':ui.backup=!ui.backup;render();return;
   case 'copy':{var ta=$('#bk');var done=function(){toast('Copied')};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(done,function(){ta.select();toast('Press copy on your keyboard')})}else{ta.select();toast('Press copy on your keyboard')}return}
   case 'import':importText($('#bk').value);return;
@@ -539,7 +587,7 @@ function act0(a,b){
   case 'ob-pick':ui.ob.name=v;renderSheet();return;
   case 'ob-mode':ui.ob.mode=v;renderSheet();return;
   case 'ob-vow':ui.ob.vow=VOWS[+v];renderSheet();return;
-  case 'ob-next':if(ui.ob.step===1&&!(ui.ob.name||'').trim()){toast('Choose or type a name');return}ui.ob.step++;renderSheet();return;
+  case 'ob-next':if(ui.ob.step===1&&!(ui.ob.name||'').trim()){toast('Choose or type a name');return}ui.ob.step++;ui.stIn=true;renderSheet();return;
   case 'ob-done':{var o=ui.ob,start=o.mode==='past'&&o.when?Math.min(new Date(o.when).getTime(),Date.now()):Date.now();if(isNaN(start))start=Date.now();
     var hb={id:uid(),name:o.name.trim(),start:start,slips:[]};S.habits=[hb];S.active=hb.id;S.why=(o.why||'').trim();S.vow=(o.vow||'').trim();S.onboarded=true;
     if(S.why&&S.vow){S.vowPaid=true;S.towers.purpose+=2}ui.sheet=null;renderSheet();gain(20,'Citadel founded');commit();return}
@@ -561,8 +609,9 @@ function render(){try{render0()}catch(e){console.error(e);failView()}}
 function render0(){
   var app=$('#app');
   if(!S.onboarded||!S.habits.length){app.innerHTML=header();if(!ui.sheet)startOb();return}
-  levelDiff();app.innerHTML=header()+'<main'+(ui.fresh?' class="enter"':'')+'>'+view()+'</main>'+nav()+(ui.sheet?'':'<button class="btn torch fab'+(inDanger()?' pulse':'')+'" data-a="urge-open">I feel an urge</button>');
+  levelDiff();app.innerHTML=header()+'<main'+(ui.fresh?' class="enter'+navDir()+'"':'')+'>'+view()+'</main>'+nav()+(ui.sheet?'':'<button class="btn torch fab'+(inDanger()?' pulse':'')+'" data-a="urge-open">I feel an urge</button>');
   if(ui.fresh&&ui.tab==='today')countUp($('#bigN'),streak(H()));
+  postFx();
   ui.fresh=false;ui.just=null;ui.pop=null;ui.bh=null;ui.copen=false;
   var ni=$('.navin');if(ni){var ix=TB.indexOf(ui.tab);if(ui.pi!=null&&ui.pi!==ix){requestAnimationFrame(function(){requestAnimationFrame(function(){ni.style.setProperty('--i',ix)})})}ui.pi=ix}
   if(ui.rf){var rf=$('.tw[data-v="'+ui.rf+'"]');if(rf)rf.focus();ui.rf=null}
@@ -585,4 +634,5 @@ render();
 resumeUrge();
 initSync();
 if(/[?&]a=urge/.test(location.search)&&S.onboarded&&!ui.sheet){try{history.replaceState(null,'',location.pathname)}catch(e){}act('urge-open',{dataset:{}})}
+splash();
 })();

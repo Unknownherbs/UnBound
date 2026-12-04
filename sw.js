@@ -1,6 +1,6 @@
 /* Unbound service worker: makes the app work offline.
    Bump VERSION whenever you change any file, so installed copies pick up the update. */
-const VERSION = 'unbound-v1';
+const VERSION = 'unbound-v3';
 const SHELL = [
   './',
   'index.html',

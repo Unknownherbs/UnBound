@@ -59,6 +59,7 @@ All paths are relative, so it works at any address.
 | Insights | Danger hours, triggers, urge score drops, a 35-day calendar and mood trend. Tap any bar or day for detail. |
 | Plan | Your why and vow, if-then plans, a friction checklist, an ally with ready-made messages, your own replacement activities and a journal. |
 | Learn | Short field guides on the habit loop, urge surfing, HALT, friction and what is not supported by evidence. |
+| Welcome screen | An animated citadel greets you each time you open the app. New users get a Get started button and an install option; returning users see their streak and rank. Tap to skip. |
 | Milestone road | Marks at 1, 7, 14, 30, 60 and 90 days, with bonus XP and a celebration. |
 
 Extras: light, dark or automatic theme, discreet mode that hides habit names, optional sound
