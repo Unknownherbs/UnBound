@@ -294,7 +294,7 @@ input[type=file]{width:100%;font:inherit;color:var(--ink)}
 @keyframes spwin{to{opacity:1}}
 #splash .sp-flag{transform-box:fill-box;transform-origin:0 50%;animation:spflag 1.4s ease-in-out 1.5s infinite alternate,spwin .4s 1.4s both}
 @keyframes spflag{from{transform:skewY(-8deg) scaleX(1)}to{transform:skewY(8deg) scaleX(.82)}}
-#splash h1{font-family:inherit;margin:18px 0 0;font-size:clamp(34px,11vw,48px);letter-spacing:.14em;line-height:1;display:flex;justify-content:center}
+#splash h1{font-family:inherit;margin:6px 0 0;font-size:clamp(34px,11vw,48px);letter-spacing:.14em;line-height:1;display:flex;justify-content:center}
 #splash h1 span{display:inline-block;animation:splet .6s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(1.1s + var(--i)*70ms)}
 @keyframes splet{from{opacity:0;transform:translateY(22px) rotate(6deg)}}
 #splash .sp-hello{margin:14px 0 0;font-size:18px;opacity:.95;animation:spup .6s ease-out 1.7s both}
@@ -302,7 +302,7 @@ input[type=file]{width:100%;font:inherit;color:var(--ink)}
 #splash .sp-chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px;animation:spup .6s ease-out 1.95s both}
 #splash .sp-chips b{display:inline-block;padding:7px 14px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);font-size:14px;font-weight:700}
 #splash .sp-act{width:min(320px,100%);margin-top:24px;display:flex;flex-direction:column;gap:10px;animation:spup .6s ease-out 2.1s both}
-#splash .sp-act .btn.ghost{color:#EAF4F2;border-color:rgba(255,255,255,.3)}
+#splash .sp-act{align-items:stretch}#splash .sp-act .btn{width:100%}#splash .sp-inst{margin-top:2px}#splash .sp-act .btn.ghost{color:#EAF4F2;border-color:rgba(255,255,255,.3)}
 #splash .sp-inst{font-size:13px;line-height:1.45;color:#B9D2D0;margin:0}
 #splash .sp-fine{margin:14px 0 0;font-size:12px;color:#8FB0B0;animation:spup .6s ease-out 2.3s both}
 #splash .sp-bar{width:min(220px,60vw);height:3px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:26px;overflow:hidden;animation:spup .4s ease-out 1.9s both}
@@ -310,6 +310,51 @@ input[type=file]{width:100%;font:inherit;color:var(--ink)}
 @keyframes spbar{to{transform:scaleX(1)}}
 #splash .sp-tap{margin:10px 0 0;font-size:12px;color:#8FB0B0;animation:spup .6s ease-out 2.1s both}
 @keyframes spup{from{opacity:0;transform:translateY(14px)}}
+
+#splash .sp-chain{display:flex;justify-content:center;margin-top:16px;height:16px;position:relative}
+#splash .sp-chain i{display:block;width:24px;height:12px;margin:0 -4px;border:3px solid #8FB0B0;border-radius:8px;opacity:0;animation:spchin .35s ease-out both,spbreak .9s cubic-bezier(.5,0,.9,.5) 1.05s forwards;animation-delay:calc(.25s + var(--k)*60ms),1.05s}
+#splash .sp-chain i:nth-child(even){transform:rotate(90deg) scale(.8)}
+@keyframes spchin{from{opacity:0;transform:scale(.4)}to{opacity:1}}
+@keyframes spbreak{0%{opacity:1}12%{transform:translateX(calc(var(--s)*4px)) rotate(calc(var(--s)*4deg))}100%{opacity:0;transform:translate(calc(var(--s)*var(--d)),64px) rotate(calc(var(--s)*110deg))}}
+#splash .sp-chain::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:radial-gradient(#FFE3A3,transparent 70%);opacity:0;animation:spspark .6s ease-out 1.05s}
+@keyframes spspark{30%{opacity:1;transform:scale(3)}100%{opacity:0;transform:scale(5)}}
+#splash h1 span{background:linear-gradient(100deg,#EAF4F2 40%,#FFE3A3 50%,#EAF4F2 60%) 200% 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:splet .6s cubic-bezier(.2,1.3,.4,1) both,spshine 1.1s ease-in-out both;animation-delay:calc(1.3s + var(--i)*70ms),calc(2s + var(--i)*70ms)}
+@keyframes spshine{to{background-position:-100% 0}}
+#splash .sp-hows{text-align:left;font-size:13px;line-height:1.5;color:#EAF4F2;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:10px 14px;margin:0;animation:spup .35s ease-out}
+#splash .sp-hows[hidden]{display:none}
+#splash .btn.inst{background:var(--teal);color:var(--teal-ink)}
+
+:root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.45,.5,1)}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+*{-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(130% 36% at 50% -8%,color-mix(in srgb,var(--teal) 11%,transparent),transparent 70%) no-repeat,var(--bg)}
+.disp,#bigN,.st b,.mini b,.hcol,.hc,.bar,.tb{font-variant-numeric:tabular-nums}
+button,.btn,.chip,.q,.mv,.tab,.seg button{transition:transform .22s var(--ease),background-color .2s,border-color .2s,color .2s,box-shadow .28s var(--ease),filter .2s,opacity .2s}
+.btn:active,.chip:active,.mv:active,.seg button:active{transform:scale(.96)}
+.q:active{transform:scale(.99)}
+.tab:active{transform:scale(.92)}
+@media (hover:hover){.btn:not(.ghost):hover{filter:brightness(1.07);transform:translateY(-1px);box-shadow:0 6px 16px -6px rgba(0,0,0,.35)}.btn:not(.ghost):active{transform:scale(.96)}.btn.ghost:hover,.chip:hover,.mv:hover{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 8%,transparent)}.q:hover{background:color-mix(in srgb,var(--teal) 5%,transparent)}}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--teal) 70%,transparent);outline-offset:2px;border-radius:10px}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none}
+.card{box-shadow:0 1px 2px rgba(10,40,44,.05),0 14px 28px -18px rgba(10,50,56,.28);transition:box-shadow .3s var(--ease),transform .3s var(--ease),border-color .3s}
+@media (hover:hover){.card:hover{box-shadow:0 2px 4px rgba(10,40,44,.06),0 18px 34px -16px rgba(10,50,56,.34)}}
+.nav{background:color-mix(in srgb,var(--surface) 84%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+.tab.on svg{animation:navpop .5s var(--spring)}
+@keyframes navpop{0%{transform:translateY(4px) scale(.8)}60%{transform:translateY(-3px) scale(1.12)}100%{transform:none}}
+.tab.on{position:relative}
+.tab.on::after{content:"";position:absolute;inset:4px 10px;border-radius:12px;background:color-mix(in srgb,var(--teal) 10%,transparent);z-index:-1;animation:tabbg .35s var(--ease)}
+@keyframes tabbg{from{opacity:0;transform:scale(.7)}}
+.sheet{animation:shin2 .5s var(--ease)}
+@keyframes shin2{from{opacity:0;transform:translateY(34px) scale(.985)}}
+.fab{transition:transform .25s var(--spring),box-shadow .3s var(--ease),opacity .2s;box-shadow:0 10px 26px -6px rgba(217,138,18,.55),0 2px 6px rgba(0,0,0,.2)}
+.fab:active{transform:scale(.93)}
+.toast{transition:opacity .3s var(--ease),transform .5s var(--spring);transform:translate(-50%,18px) scale(.94);box-shadow:0 12px 28px -8px rgba(0,0,0,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.toast.show{transform:translate(-50%,0) scale(1)}
+.rvh{opacity:0;transform:translateY(22px);animation:none!important}
+.rvs{opacity:1;transform:none;transition:opacity .6s var(--ease),transform .7s var(--ease);transition-delay:var(--rd,0s)}
+summary{transition:color .2s}
+details>summary::-webkit-details-marker{display:none}
+::selection{background:color-mix(in srgb,var(--torch) 35%,transparent)}
 .enter.fwd>*{animation-name:riseR}
 .enter.back>*{animation-name:riseL}
 @keyframes riseR{from{opacity:0;transform:translateX(26px)}}
@@ -347,5 +392,5 @@ input:focus,textarea:focus,select:focus{border-color:var(--teal);box-shadow:0 0 
 @keyframes orbringb{0%{transform:scale(.6);opacity:.55}25%,100%{transform:scale(1.55);opacity:0}}
 .brand svg{animation:logoin .9s cubic-bezier(.2,1.4,.4,1)}
 @keyframes logoin{from{transform:scale(.4) rotate(-12deg);opacity:0}}
-@media (prefers-reduced-motion:reduce){.orb{animation:none;transform:scale(.8)}.toast{transition:none}.cf,.fx,.sp{display:none}.crate,.crate .lid,.fab.pulse::before,.rm,.bird,.shoot,.bar i::after,.prog i::after,.tb .t i::after,.b1.new,.gd.pop,.reveal,.sync[data-s="syncing"]::before{animation:none}.shoot,.bird{display:none}.okc circle,.okc path{animation:none;stroke-dashoffset:0}.rp{animation:none}.navin::before{transition:none}.rays,.moonglow,.ff,.orbw::before,.orbw::after,.enter .q,.enter .hc,.sheet.out,.sheetin.step,.slide,details[open] .dbody,.warn,.brand svg{animation:none}.ripple{display:none}#splash,#splash *,#splash::before{animation-duration:.01s!important;animation-delay:0s!important}#splash .sp-ring,#splash .sp-em{display:none}.tw.pop,.win,.flag,.cloud,.star,.sheet.in,.q.just .ck,.boss.hit{animation:none}.enter>*,.enter .bar i,.enter .prog i,.enter .tb .t i,.enter .hcol i{animation:none}}
+@media (prefers-reduced-motion:reduce){.orb{animation:none;transform:scale(.8)}.toast{transition:none}.cf,.fx,.sp{display:none}.crate,.crate .lid,.fab.pulse::before,.rm,.bird,.shoot,.bar i::after,.prog i::after,.tb .t i::after,.b1.new,.gd.pop,.reveal,.sync[data-s="syncing"]::before{animation:none}.shoot,.bird{display:none}.okc circle,.okc path{animation:none;stroke-dashoffset:0}.rp{animation:none}.navin::before{transition:none}.rays,.moonglow,.ff,.orbw::before,.orbw::after,.enter .q,.enter .hc,.sheet.out,.sheetin.step,.slide,details[open] .dbody,.warn,.brand svg{animation:none}.ripple{display:none}#splash,#splash *,#splash::before{animation-duration:.01s!important;animation-delay:0s!important}#splash .sp-ring,#splash .sp-em,#splash .sp-chain{display:none}html{scroll-behavior:auto}.tab.on svg,.tab.on::after,.sheet{animation:none}.rvh{opacity:1;transform:none}.rvs{transition:none}.btn,.chip,.q,.mv,.tab,.fab{transition:none}#splash h1 span{-webkit-text-fill-color:#EAF4F2;background:none}.tw.pop,.win,.flag,.cloud,.star,.sheet.in,.q.just .ck,.boss.hit{animation:none}.enter>*,.enter .bar i,.enter .prog i,.enter .tb .t i,.enter .hcol i{animation:none}}
 @media (max-width:420px){.big{font-size:88px}}

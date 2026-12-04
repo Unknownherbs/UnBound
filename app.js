@@ -251,7 +251,19 @@ function installSec(){
 function failView(){$('#app').innerHTML='<div class="card" style="margin-top:20px"><h1 class="disp sh1">Something went wrong</h1><p>Your data is safe. Reload the view. If it keeps happening, save a backup file first.</p><div class="row mt"><button class="btn" data-a="retry">Reload view</button><button class="btn ghost" data-a="export-file">Save a backup file</button></div></div>'}
 function RED(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)}
 function navDir(){var ix=TB.indexOf(ui.tab);return ui.pi!=null&&ui.pi!==ix?(ix>ui.pi?' fwd':' back'):''}
+var rvIO=null;
+function reveal(){
+  if(rvIO){rvIO.disconnect();rvIO=null}
+  if(RED()||!window.IntersectionObserver||ui.sheet)return;
+  var vh=window.innerHeight,els=$$('main > *');
+  var late=els.filter(function(e){return e.getBoundingClientRect().top>vh*.92});
+  if(!late.length)return;
+  rvIO=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('rvs');en.target.classList.remove('rvh');rvIO&&rvIO.unobserve(en.target)}})},{threshold:.06,rootMargin:'0px 0px -6% 0px'});
+  late.forEach(function(e,i){e.classList.add('rvh');e.style.setProperty('--rd','0s');rvIO.observe(e)});
+  setTimeout(function(){$$('.rvh').forEach(function(e){e.classList.remove('rvh')})},9000);
+}
 function postFx(){
+  if(ui.fresh)reveal();
   var bw=ui.bw=ui.bw||{};
   $$('i[data-k]').forEach(function(el){var k=el.dataset.k,w=+el.dataset.w,o=bw[k];bw[k]=w;if(o==null||o===w||ui.fresh||RED())return;el.style.width=o+'%';void el.offsetWidth;el.style.transition='width .9s cubic-bezier(.2,.8,.2,1)';el.style.width=w+'%'});
   if(ui.fresh&&!RED())$$('.st b,.mini b').forEach(function(e){if(/^\d+$/.test(e.textContent))countUp(e,+e.textContent)});
@@ -260,10 +272,18 @@ function postFx(){
 document.addEventListener('pointerdown',function(e){if(RED())return;var t=e.target.closest&&e.target.closest('.btn:not(.fab),.chip,.q,.mv,.seg button');if(!t)return;var r=t.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,sp=document.createElement('span');sp.className='ripple';sp.style.width=sp.style.height=d+'px';sp.style.left=(e.clientX-r.left-d/2)+'px';sp.style.top=(e.clientY-r.top-d/2)+'px';t.appendChild(sp);setTimeout(function(){sp.remove()},600)},true);
 var NOSPLASH=/[?&]a=urge/.test(location.search);
 function installBlock(){
-  if(location.protocol==='file:'||isStandalone())return '';
+  if(isStandalone())return '';
   var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  if(deferred)return '<button class="btn ghost" data-a="install">Install the app</button><p class="sp-inst">Adds Unbound to your home screen. Works offline.</p>';
-  return '<p class="sp-inst">'+(ios?'To install: tap Share in Safari, then Add to Home Screen.':'To install: open your browser menu and choose Install app or Add to Home screen.')+'</p>'}
+  var how=location.protocol==='file:'?'<b>Almost there:</b> installing needs the app to be hosted. Put this folder on GitHub Pages (see the README), or run <b>python3 -m http.server</b> in it and open <b>localhost:8000</b>. Then tap Install app again.':ios?'<b>iPhone or iPad:</b> in Safari tap the Share button, then <b>Add to Home Screen</b>.':'<b>Android or desktop:</b> open your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.';
+  return '<button class="btn inst" data-a="install">Install app</button><p class="sp-hows" id="spHow" hidden>'+how+'</p><p class="sp-inst">Free. Opens full screen and works offline.</p>'}
+function getApp(){
+  if(!window.claude||!window.claude.use){toast('Downloads are not available here');return}
+  var st=[].slice.call(document.querySelectorAll('style')).filter(function(e){return e.textContent.indexOf('--teal')>-1})[0];
+  var sc=[].slice.call(document.querySelectorAll('script:not([src])')).filter(function(e){return e.textContent.indexOf('antilust.v1')>-1})[0];
+  if(!st||!sc){toast('Could not build the file');return}
+  var html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0E6A72"><title>Unbound</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap"><style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}'+st.textContent+'</style></head><body><div id="app"></div><div id="sheet" hidden></div><div id="toast" class="toast" role="status" aria-live="polite"></div><script>'+sc.textContent.replace(/<\/script/gi,'<\\/script')+'<\/script></body></html>';
+  window.claude.use('downloads').then(function(d){if(!d){toast('Downloads are not available here');return}return d.save({filename:'unbound.html',data:html}).then(function(){toast('App saved. Open the file to use it.')},function(e){if(e&&e.code==='declined')return;toast('Could not save the file')})}).catch(function(){toast('Could not save the file')})
+}
 function splashHtml(){
   var nw=!S.onboarded||!S.habits.length,hr=new Date().getHours(),g=hr<5?'Still up':hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
   var st='',em='',T=[[12,60,.2,34],[48,34,.32,52],[96,10,.44,72],[160,38,.56,48],[212,20,.68,64],[248,56,.8,38]];
@@ -277,7 +297,7 @@ function splashHtml(){
     cit+='<rect class="sp-w" style="--d:'+(.9+k*.15).toFixed(2)+'s" x="'+(x+w/2-3)+'" y="'+(y+10)+'" width="6" height="9" rx="2"/>'});
   cit+='<line x1="'+(160+22)+'" y1="'+(104-72-7)+'" x2="'+(160+22)+'" y2="'+(104-72-26)+'" stroke="#8FB0B0" stroke-width="1.5"/><path class="sp-flag" d="M182 '+(104-72-26)+'l16 5l-16 5z" fill="var(--torch)"/></svg>';
   var word='UNBOUND'.split('').map(function(c,i){return '<span style="--i:'+i+'">'+c+'</span>'}).join('');
-  var h='<div class="sp-stars">'+st+'</div>'+em+'<div class="sp-ring"></div>'+cit+'<h1 class="disp" aria-label="Unbound">'+word+'</h1>';
+  var h='<div class="sp-stars">'+st+'</div>'+em+'<div class="sp-ring"></div>'+cit+'<div class="sp-chain" aria-hidden="true">'+[0,1,2,3,4,5].map(function(k){return '<i style="--k:'+k+';--s:'+(k<3?-1:1)+';--d:'+(40+Math.abs(k-2.5)*34)+'px"></i>'}).join('')+'</div><h1 class="disp" aria-label="Unbound">'+word+'</h1>';
   if(nw){
     h+='<p class="sp-sub">Break a habit. Build a citadel that lasts. Every clean day and every urge you ride out adds a stone.</p><div class="sp-act"><button class="btn torch" data-sp="go" id="spGo">Get started</button><div id="spInst">'+installBlock()+'</div></div><p class="sp-fine">Free and private. No account needed.</p>';
   }else{
@@ -529,6 +549,7 @@ function act0(a,b){
   case 'q':{var d=S.quests[today()]=S.quests[today()]||{};if(d[v])return;var q=QUESTS.filter(function(x){return x.id===v})[0];d[v]=1;ui.just=v;burst();chime('tick');S.towers[q.t]++;gain(qxp(q),TN[q.t]+' tower');if(todaysQuests().every(function(x){return d[x.id]})&&!S.cleared[today()]){S.cleared[today()]=1;gain(20,'Day cleared')}commit();return}
   case 'tog':{var g=b.dataset.g,st=ui[g],k=g==='cin'?'halt':'trig',i=st[k].indexOf(v);if(i>=0)st[k].splice(i,1);else st[k].push(v);renderSheet();return}
   case 'urge-open':ui.urge={step:1,before:6,trig:[],move:null,h:H().id,pat:'46'};openSheet('urge');return;
+  case 'getapp':getApp();return;
   case 'u2':ui.urge.step=2;ui.stIn=true;renderSheet();return;
   case 'u-move':ui.urge.move=ui.urge.move===v?null:v;renderSheet();return;
   case 'u-pat':ui.urge.pat=v;renderSheet();return;
@@ -579,7 +600,7 @@ function act0(a,b){
   case 'sync-now':if(SY.ref&&SY.rw){SY.dirty=true;SY.tries=0;clearTimeout(SY.timer);flush();toast('Syncing')}else toast('Sync is not available here. Your data is saved on this device');return;
   case 'export-file':exportFile();return;
   case 'retry':ui.tab='today';render();return;
-  case 'install':if(deferred){var dp=deferred;dp.prompt();dp.userChoice.then(function(){deferred=null;splashRefresh();render()},function(){deferred=null;splashRefresh();render()})}return;
+  case 'install':if(deferred){var dp=deferred;dp.prompt();dp.userChoice.then(function(){deferred=null;splashRefresh();render()},function(){deferred=null;splashRefresh();render()})}else{var hw=$('#spHow');if(hw)hw.hidden=!hw.hidden;else toast('Use your browser menu: Install app or Add to Home Screen')}return;
   case 'export':ui.backup=!ui.backup;render();return;
   case 'copy':{var ta=$('#bk');var done=function(){toast('Copied')};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(done,function(){ta.select();toast('Press copy on your keyboard')})}else{ta.select();toast('Press copy on your keyboard')}return}
   case 'import':importText($('#bk').value);return;
